@@ -67,13 +67,10 @@ class PharmaLine(ProductionLine):
     def _set_state(self, station: dict, new_state: str) -> None:
         old_state = station["state"]
         if new_state not in self.ALLOWED_TRANSITIONS.get(old_state, set()):
-            raise ValueError(
-                f"Ungültiger Zustandsübergang bei f"{station['station_id']}: {old_state} -> {new_state}"
-            )
+            raise ValueError(f"Ungültiger Zustandsübergang bei f"{station['station_id']}: {old_state} -> {new_state}")
 
         station["state"] = new_state
     
-
    # Konfigurationsvalidierung    
     def _validate_config(
         self,
@@ -258,6 +255,8 @@ class PharmaLine(ProductionLine):
 
         return team_number
 
+
+
     def load(self, db_path: str) -> None:
         path = Path(db_path)
         if not path.exists():
@@ -284,34 +283,8 @@ class PharmaLine(ProductionLine):
         self._reset_state()
         self.team_number = team_number
 
-        sorted_stations = sorted(station_rows, key=lambda s: s["position"])
-        self.stations = [
-            {
-                "station_id": str(s["station_id"]).strip(),
-                "position": s["position"],
-                "type": str(s["type"]).strip(),
-                "processing_time": s["processing_time"],
-                "cleaning_time": s["cleaning_time"],
-                "buffer_capacity": s.get("buffer_capacity"),
-                "state": "WAITING",
-                "unit_id": None,
-                "order_no": None,
-                "product_id": None,
-                "remaining_time": 0,
-                "_last_product_id": None,
-                "_worked_this_tick": False,
-            }
-            for s in sorted_stations
-        ]
-
-        for station in self.stations:
-            station_id = station["station_id"]
-            self._station_work_ticks[station_id] = 0
-            if station["type"] != "press":
-                self.buffers[station_id] = {
-                    "capacity": station["buffer_capacity"],
-                    "unit_ids": [],
-                }
+        self._initialize_stations(station_rows)
+        self._initialize_buffers()
 
         self.products = {
             str(p["product_id"]).strip(): dict(p) for p in product_rows
@@ -329,7 +302,7 @@ class PharmaLine(ProductionLine):
             ],
             key=lambda b: b["batch_no"],
         )
-        
+
         self.orders = sorted(
             [
                 {
@@ -347,6 +320,53 @@ class PharmaLine(ProductionLine):
             ],
             key=lambda o: o["order_no"],
         )
+
+
+    # Erstellt alle verbauten Stationen in Positionsreihenfolge
+    def _initialize_stations(self):
+        installed_rows = [
+            station for station in station_rows
+            if station.get("position") is not None
+        ]
+        installed_rows.sort(key=lambda station: station["position"])
+
+        self.staitons[]
+        self._station_work_ticks = {}
+
+        for row in installed_rows:
+            station_id = str(row["station_id"]).strip()
+            self.stations.append = [{
+                "station_id": station_id,
+                "position": row["position"],
+                "type": str(row["type"]).strip(),
+                "processing_time": row["processing_time"],
+                "cleaning_time": row["cleaning_time"],
+                "buffer_capacity": row.get("buffer_capacity"),
+                "state": "WAITING",
+                "unit_id": None,
+                "order_no": None,
+                "product_id": None,
+                "remaining_time": 0,
+                "_last_product_id": None,
+                "_worked_this_tick": False,
+            }]
+
+            self._station_work_ticks[station_id] = 0
+
+    # erstellt für jede Station, außer der Presse, einen eigenenen Puffer
+    def _initialize_buffers(self):
+        self.buffers = {}
+
+        for station in self.stations:
+            if station["type"] == "press":
+                continuew
+
+            station_id =  station["station_id"]
+            self.buffers[station_id] = {
+                "capacity": station["buffer_capacity"],
+                "unit_ids": []
+            }
+
 
     def step(self) -> None:
         raise NotImplementedError
